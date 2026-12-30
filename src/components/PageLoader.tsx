@@ -6,79 +6,95 @@ interface PageLoaderProps {
   onFinish: () => void;
 }
 
-const MAX_WAIT_MS = 4000;
-const MIN_DISPLAY_MS = 2000;
+// High safety cap solely to prevent getting stuck forever if an image host is unreachable
+const SAFETY_TIMEOUT_MS = 30000;
 
 export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) => {
   const [progress, setProgress] = useState(0);
+  const [loadedCount, setLoadedCount] = useState(0);
   const [visible, setVisible] = useState(true);
+
+  const uniqueUrls = Array.from(new Set(imageUrls.filter(Boolean)));
+  const total = uniqueUrls.length;
 
   useEffect(() => {
     let cancelled = false;
-    const startTime = Date.now();
-    const uniqueUrls = Array.from(new Set(imageUrls.filter(Boolean)));
-    const total = uniqueUrls.length;
-    let imagesDone = total === 0;
-    let imageRatio = total === 0 ? 1 : 0;
+    let finished = false;
+    const counted = new Set<string>();
 
     // Lock body scroll while preloading
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const finish = () => {
-      if (cancelled) return;
-      setProgress(100);
-      window.clearInterval(progressTimer);
+      if (cancelled || finished) return;
+      finished = true;
       window.clearTimeout(safetyTimer);
-      setVisible(false);
-      document.body.style.overflow = prevOverflow;
+      setProgress(100);
+      setLoadedCount(total);
+      // Small grace frame so 100% bar renders cleanly before fading out
       window.setTimeout(() => {
-        if (!cancelled) onFinish();
-      }, 420);
+        if (cancelled) return;
+        setVisible(false);
+        document.body.style.overflow = prevOverflow;
+        window.setTimeout(() => {
+          if (!cancelled) onFinish();
+        }, 380);
+      }, 150);
     };
 
-    // Smoothly advance visual progress across the 5-second minimum display window
-    const progressTimer = window.setInterval(() => {
-      if (cancelled) return;
-      const elapsed = Date.now() - startTime;
-      const timeRatio = Math.min(1, elapsed / MIN_DISPLAY_MS);
-      const pct = Math.round(Math.min(timeRatio, Math.max(imageRatio, timeRatio * 0.92)) * 100);
-      setProgress(Math.min(100, pct));
+    if (total === 0) {
+      finish();
+      return () => {
+        cancelled = true;
+        document.body.style.overflow = prevOverflow;
+      };
+    }
 
-      if (elapsed >= MIN_DISPLAY_MS && imagesDone) {
+    const safetyTimer = window.setTimeout(finish, SAFETY_TIMEOUT_MS);
+
+    const markDone = (src: string) => {
+      if (cancelled || finished || counted.has(src)) return;
+      counted.add(src);
+      const done = counted.size;
+      setLoadedCount(done);
+      setProgress(Math.min(100, Math.round((done / total) * 100)));
+      if (done >= total) {
         finish();
       }
-    }, 60);
-
-    // Safety cap so slow networks never stall on the loader forever
-    const safetyTimer = window.setTimeout(finish, MAX_WAIT_MS);
-
-    const counted = new Set<string>();
-    const markOneDone = (src: string) => {
-      if (cancelled || counted.has(src)) return;
-      counted.add(src);
-      imageRatio = total === 0 ? 1 : counted.size / total;
-      if (counted.size >= total) {
-        imagesDone = true;
-      }
     };
 
+    // Wait for BOTH network download AND full bitmap decode (prevents top-down tearing on mobile)
     uniqueUrls.forEach((src) => {
       const img = new Image();
-      img.onload = () => markOneDone(src);
-      img.onerror = () => markOneDone(src);
+      img.decoding = 'sync';
       img.src = src;
-      if (img.complete) {
-        markOneDone(src);
+
+      const waitDecode = () => {
+        if (typeof img.decode === 'function') {
+          img
+            .decode()
+            .catch(() => {})
+            .finally(() => markDone(src));
+        } else {
+          markDone(src);
+        }
+      };
+
+      if (img.complete && img.naturalWidth > 0) {
+        waitDecode();
+      } else {
+        img.onload = waitDecode;
+        img.onerror = () => markDone(src);
       }
     });
 
     return () => {
       cancelled = true;
-      window.clearInterval(progressTimer);
       window.clearTimeout(safetyTimer);
       document.body.style.overflow = prevOverflow;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageUrls, onFinish]);
 
   return (
@@ -87,8 +103,8 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
         <motion.div
           key="fouadfit-loader"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.03 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
+          exit={{ opacity: 0, scale: 1.02 }}
+          transition={{ duration: 0.38, ease: 'easeOut' }}
           className="fixed inset-0 z-[100] bg-[#111315] flex flex-col items-center justify-center px-6"
           aria-live="polite"
           aria-label="Loading Fouadfit"
@@ -124,12 +140,14 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
                 className="h-1.5 w-full rounded-full bg-[#292D30] overflow-hidden border border-white/5"
               >
                 <div
-                  className="h-full rounded-full bg-[#D6FF3F] shadow-[0_0_16px_rgba(214,255,63,0.7)] transition-[width] duration-200 ease-out"
+                  className="h-full rounded-full bg-[#D6FF3F] shadow-[0_0_16px_rgba(214,255,63,0.7)] transition-[width] duration-250 ease-out"
                   style={{ width: `${progress}%` }}
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#999D9F]">
-                <span className="font-sans font-semibold">جاري تجهيز التجربة...</span>
+                <span className="font-sans font-semibold">
+                  جاري تحميل الصور ({loadedCount}/{total})...
+                </span>
                 <span className="text-[#D6FF3F] font-bold" dir="ltr">
                   {progress}%
                 </span>

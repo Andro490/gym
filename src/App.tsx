@@ -46,15 +46,10 @@ export function App() {
     setLoadingDone(true);
   }, []);
 
-  // Preload critical hero images & logo behind the loading screen
+  // Block loader ONLY on LOGO.png + first athlete frame (MAN.png) for instant mobile startup.
+  // Remaining frames (MAN1, MAN2, MAN3) load silently in the background inside Hero.tsx.
   const preloadUrls = useMemo(
-    () => [
-      '/images/LOGO.png',
-      '/images/MAN.png',
-      '/images/MAN1.png',
-      '/images/MAN2.png',
-      '/images/MAN3.png',
-    ],
+    () => ['/images/LOGO.png', '/images/MAN.png'],
     []
   );
 

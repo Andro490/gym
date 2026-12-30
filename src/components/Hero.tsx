@@ -10,7 +10,7 @@ const HERO_FRAMES: { src: string; scale: number }[] = [
   { src: '/images/MAN3.png', scale: 1.0 },
 ];
 
-const FRAME_DURATION_MS = 3800;
+const FRAME_DURATION_MS = 5500;
 
 interface HeroProps {
   lang: Lang;
@@ -20,10 +20,44 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
   const heroRef = useRef<HTMLElement>(null);
   const [activeFrame, setActiveFrame] = useState(0);
   const [flying, setFlying] = useState(false);
+  const readyFramesRef = useRef<Set<number>>(new Set([0]));
 
+  // Silently preload & decode the remaining hero frames in the background
+  useEffect(() => {
+    let cancelled = false;
+    HERO_FRAMES.slice(1).forEach((frame, offsetIdx) => {
+      const frameIdx = offsetIdx + 1;
+      const img = new Image();
+      img.decoding = 'sync';
+      img.src = frame.src;
+      const markReady = () => {
+        if (!cancelled) readyFramesRef.current.add(frameIdx);
+      };
+      const waitDecode = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(markReady);
+        } else {
+          markReady();
+        }
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        waitDecode();
+      } else {
+        img.onload = waitDecode;
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Only transition to the next frame once it is fully downloaded & decoded
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setActiveFrame((prev) => (prev + 1) % HERO_FRAMES.length);
+      setActiveFrame((prev) => {
+        const next = (prev + 1) % HERO_FRAMES.length;
+        return readyFramesRef.current.has(next) ? next : prev;
+      });
     }, FRAME_DURATION_MS);
     return () => window.clearInterval(timer);
   }, []);
@@ -135,7 +169,8 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
                 key={frame.src}
                 src={frame.src}
                 alt={`Fouadfit Athlete ${idx + 1}`}
-                decoding="async"
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="sync"
                 style={{
                   transform: `scale(${targetScale})`,
                 }}
