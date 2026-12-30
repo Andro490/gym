@@ -10,7 +10,10 @@ const VIDEO_SRC = '/images/VEDIO.mp4';
 
 export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
   const isAr = lang === 'ar';
+  const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const userMutedRef = useRef(false);
+  const isInViewRef = useRef(false);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -26,9 +29,60 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
 
   useEffect(() => {
     const vid = videoRef.current;
-    if (!vid) return;
+    const section = sectionRef.current;
+    if (!vid || !section) return;
+
+    const tryAutoUnmute = async () => {
+      if (userMutedRef.current || !isInViewRef.current) return;
+      try {
+        vid.muted = false;
+        await vid.play();
+        setMuted(false);
+        setPlaying(true);
+      } catch {
+        // Browser blocked unmuted autoplay (no prior user gesture yet); stay muted & playing
+        vid.muted = true;
+        setMuted(true);
+        vid.play().catch(() => setPlaying(false));
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isInViewRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          void tryAutoUnmute();
+        } else {
+          // Automatically mute when scrolled away so sound doesn't bleed into other sections
+          vid.muted = true;
+          setMuted(true);
+        }
+      },
+      { threshold: 0.45 }
+    );
+
+    observer.observe(section);
+
+    // If visitor taps/clicks anywhere while video is visible, unlock audio immediately
+    const unlockOnGesture = () => {
+      if (isInViewRef.current && !userMutedRef.current && vid.muted) {
+        void tryAutoUnmute();
+      }
+    };
+    window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+    window.addEventListener('keydown', unlockOnGesture, { passive: true });
+
+    // Start muted playback safely on mount
     vid.muted = true;
     vid.play().catch(() => setPlaying(false));
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('pointerdown', unlockOnGesture);
+      window.removeEventListener('keydown', unlockOnGesture);
+    };
   }, []);
 
   const toggleMute = (e: React.MouseEvent) => {
@@ -36,6 +90,7 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
     const vid = videoRef.current;
     if (!vid) return;
     const nextMuted = !muted;
+    userMutedRef.current = nextMuted;
     vid.muted = nextMuted;
     setMuted(nextMuted);
     if (!nextMuted && vid.paused) {
@@ -75,7 +130,7 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
   };
 
   return (
-    <section className="py-16 sm:py-24 bg-[#111315] relative">
+    <section ref={sectionRef} className="py-16 sm:py-24 bg-[#111315] relative">
       <div className="max-w-5xl mx-auto px-5 sm:px-8">
         <div
           onClick={togglePlay}
