@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
-import { COMPARISON_ROWS, PLANS, type DurationKey, type Lang } from '../data/coachingData';
+import { PLANS, type DurationKey, type Lang } from '../data/coachingData';
 import { getEffectivePlanPrice, type SiteConfig } from '../store/siteConfig';
 
 interface ComparisonTableProps {
@@ -10,6 +10,20 @@ interface ComparisonTableProps {
   onSelectPlan: (planName: string, price: string) => void;
 }
 
+interface DynamicComparisonRow {
+  label: { ar: string; en: string };
+  standard: boolean;
+  advanced: boolean;
+  vip: boolean;
+  highlighted: boolean;
+}
+
+const normalizeFeatureKey = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   lang,
   duration,
@@ -18,33 +32,67 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 }) => {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
-  const renderCell = (val: boolean | { ar: string; en: string }, isVipBadge?: boolean) => {
-    if (typeof val === 'boolean') {
-      return val ? (
-        <span className="inline-flex w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#292D30] text-[#D6FF3F] items-center justify-center">
-          <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-        </span>
-      ) : (
-        <span className="inline-flex w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/5 text-[#999D9F]/50 items-center justify-center">
-          <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-        </span>
-      );
-    }
+  // Build comparison rows dynamically from siteConfig.planTexts so any edit/add/delete
+  // in Admin Panel updates both the pricing cards AND this comparison table automatically.
+  const rows = useMemo<DynamicComparisonRow[]>(() => {
+    const planIds = ['standard', 'advanced', 'vip'] as const;
+    const map = new Map<string, DynamicComparisonRow>();
 
-    if (isVipBadge) {
-      return (
-        <span className="inline-block px-2 sm:px-3 py-1 rounded-full bg-[#D6FF3F] text-[#111315] text-[10px] sm:text-xs font-extrabold leading-tight">
-          {val[lang]}
-        </span>
-      );
-    }
+    planIds.forEach((planId) => {
+      const features = siteConfig.planTexts?.[planId]?.features ?? [];
+      features.forEach((feat) => {
+        const cleanAr = feat.textAr.trim();
+        if (!cleanAr) return;
+        const key = normalizeFeatureKey(cleanAr);
+        const existing = map.get(key);
+        if (existing) {
+          existing[planId] = true;
+          if (feat.highlighted) existing.highlighted = true;
+          if (!existing.label.en && feat.textEn.trim()) {
+            existing.label.en = feat.textEn.trim();
+          }
+        } else {
+          map.set(key, {
+            label: { ar: cleanAr, en: feat.textEn.trim() || cleanAr },
+            standard: planId === 'standard',
+            advanced: planId === 'advanced',
+            vip: planId === 'vip',
+            highlighted: Boolean(feat.highlighted),
+          });
+        }
+      });
+    });
 
-    return (
-      <span className="text-[11px] sm:text-sm font-medium text-[#F5F3EF]/90 leading-snug block">
-        {val[lang]}
+    return Array.from(map.values());
+  }, [siteConfig.planTexts]);
+
+  const getPlanName = (planId: 'standard' | 'advanced' | 'vip') => {
+    const txt = siteConfig.planTexts?.[planId];
+    if (txt) return (lang === 'ar' ? txt.nameAr : txt.nameEn) || txt.nameAr;
+    return PLANS.find((p) => p.id === planId)?.name[lang] ?? planId;
+  };
+
+  const getShortLabel = (planId: 'standard' | 'advanced' | 'vip') => {
+    const full = getPlanName(planId);
+    // Keep table headers crisp and compact
+    if (full.length <= 16) return full;
+    return planId === 'standard'
+      ? lang === 'ar' ? 'الأساسية' : 'Standard'
+      : planId === 'advanced'
+      ? lang === 'ar' ? 'المتقدمة' : 'Advanced'
+      : 'VIP';
+  };
+
+  const renderCell = (val: boolean) =>
+    val ? (
+      <span className="inline-flex w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#292D30] text-[#D6FF3F] items-center justify-center">
+        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+      </span>
+    ) : (
+      <span className="inline-flex w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/5 text-[#999D9F]/50 items-center justify-center">
+        <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </span>
     );
-  };
 
   return (
     <section id="comparison" className="py-20 sm:py-24 bg-[#191C1F] border-y border-white/10">
@@ -73,32 +121,32 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
         {/* Mobile View: Clean Stacked Feature Cards (Zero Horizontal Overflow) */}
         <div className="md:hidden space-y-3">
-          {COMPARISON_ROWS.map((row, idx) => (
+          {rows.map((row, idx) => (
             <div
               key={idx}
               className="rounded-xl border border-white/10 bg-[#111315] p-4 space-y-3"
             >
               <div className="text-sm font-bold text-[#F5F3EF] leading-snug">
-                {row.feature[lang]}
+                {row.label[lang]}
               </div>
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center">
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-bold text-[#999D9F]">
-                    {lang === 'ar' ? 'الأساسية' : 'Standard'}
+                    {getShortLabel('standard')}
                   </div>
                   <div className="flex justify-center">{renderCell(row.standard)}</div>
                 </div>
                 <div className="space-y-1.5 border-x border-white/10 px-1">
                   <div className="text-[10px] font-bold text-[#D6FF3F]">
-                    {lang === 'ar' ? 'المتقدمة' : 'Advanced'}
+                    {getShortLabel('advanced')}
                   </div>
                   <div className="flex justify-center">{renderCell(row.advanced)}</div>
                 </div>
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-bold text-[#F5F3EF]">VIP</div>
-                  <div className="flex justify-center">
-                    {renderCell(row.vip, (row.vip as { badge?: boolean })?.badge)}
+                  <div className="text-[10px] font-bold text-[#F5F3EF]">
+                    {getShortLabel('vip')}
                   </div>
+                  <div className="flex justify-center">{renderCell(row.vip)}</div>
                 </div>
               </div>
             </div>
@@ -109,12 +157,13 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
             {PLANS.map((plan) => {
               const eff = getEffectivePlanPrice(siteConfig, plan.id, duration);
               const isRec = Boolean(plan.recommended);
+              const planName = getPlanName(plan.id);
               return (
                 <button
                   key={plan.id}
                   onClick={() =>
                     onSelectPlan(
-                      plan.name[lang],
+                      planName,
                       `${eff.displayPrice} ${lang === 'ar' ? 'جنيه' : 'EGP'}`
                     )
                   }
@@ -125,11 +174,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   }`}
                 >
                   <span>
-                    {plan.id === 'standard'
-                      ? lang === 'ar' ? 'اشترك في الأساسية' : 'Join Standard'
-                      : plan.id === 'advanced'
-                      ? lang === 'ar' ? 'اشترك في المتقدمة' : 'Join Advanced'
-                      : lang === 'ar' ? 'اشترك في VIP' : 'Join VIP'}
+                    {lang === 'ar' ? `اشترك في ${getShortLabel(plan.id)}` : `Join ${getShortLabel(plan.id)}`}
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-mono-tech text-xs">
                     {eff.displayPrice} {lang === 'ar' ? 'جنيه' : 'EGP'}
@@ -150,25 +195,25 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   {lang === 'ar' ? 'الميزات' : 'Feature'}
                 </th>
                 <th className="py-5 px-4 text-center w-[21%]">
-                  {lang === 'ar' ? 'الأساسية' : 'Standard'}
+                  {getShortLabel('standard')}
                 </th>
                 <th className="py-5 px-4 text-center w-[21%] text-[#D6FF3F]">
-                  {lang === 'ar' ? 'المتقدمة' : 'Advanced'}
+                  {getShortLabel('advanced')}
                 </th>
-                <th className="py-5 px-4 text-center w-[21%]">VIP</th>
+                <th className="py-5 px-4 text-center w-[21%]">
+                  {getShortLabel('vip')}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
-              {COMPARISON_ROWS.map((row, idx) => (
+              {rows.map((row, idx) => (
                 <tr key={idx} className="hover:bg-[#191C1F]/50 transition-colors">
                   <td className="py-4 px-6 text-sm font-semibold text-[#F5F3EF]">
-                    {row.feature[lang]}
+                    {row.label[lang]}
                   </td>
                   <td className="py-4 px-4 text-center">{renderCell(row.standard)}</td>
                   <td className="py-4 px-4 text-center">{renderCell(row.advanced)}</td>
-                  <td className="py-4 px-4 text-center">
-                    {renderCell(row.vip, (row.vip as { badge?: boolean })?.badge)}
-                  </td>
+                  <td className="py-4 px-4 text-center">{renderCell(row.vip)}</td>
                 </tr>
               ))}
             </tbody>
@@ -180,12 +225,13 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                 {PLANS.map((plan) => {
                   const eff = getEffectivePlanPrice(siteConfig, plan.id, duration);
                   const isRec = Boolean(plan.recommended);
+                  const planName = getPlanName(plan.id);
                   return (
                     <td key={plan.id} className="py-5 px-3 text-center">
                       <button
                         onClick={() =>
                           onSelectPlan(
-                            plan.name[lang],
+                            planName,
                             `${eff.displayPrice} ${lang === 'ar' ? 'جنيه' : 'EGP'}`
                           )
                         }
