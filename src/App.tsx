@@ -46,12 +46,9 @@ export function App() {
     setLoadingDone(true);
   }, []);
 
-  // Block loader ONLY on LOGO.png + first athlete frame (MAN.png) for instant mobile startup.
+  // Block loader ONLY on the first athlete frame (MAN.png) for instant mobile startup.
   // Remaining frames (MAN1, MAN2, MAN3) load silently in the background inside Hero.tsx.
-  const preloadUrls = useMemo(
-    () => ['/images/LOGO.png', '/images/MAN.png'],
-    []
-  );
+  const preloadUrls = useMemo(() => ['/images/MAN.png'], []);
 
   useEffect(() => {
     // Load live server config so every visitor sees real updates from the VPS

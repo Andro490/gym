@@ -325,8 +325,37 @@ app.post('/api/upload', requireAdmin, (req, res) => {
 
 // ---------- Serve Frontend dist/ in production ----------
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR));
+  // Hashed Vite bundles (/assets/*) can be cached permanently
+  app.use(
+    '/assets',
+    express.static(path.join(DIST_DIR, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+
+  // Media files (/images/*) cached in browser for 30 days for instant repeat visits
+  app.use(
+    '/images',
+    express.static(path.join(DIST_DIR, 'images'), {
+      maxAge: '30d',
+    })
+  );
+
+  app.use(
+    express.static(DIST_DIR, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+        }
+      },
+    })
+  );
+
   app.get(/^(?!\/api|\/uploads).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(DIST_DIR, 'index.html'));
   });
 }

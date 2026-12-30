@@ -11,8 +11,8 @@ const SAFETY_TIMEOUT_MS = 30000;
 
 export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) => {
   const [progress, setProgress] = useState(0);
-  const [loadedCount, setLoadedCount] = useState(0);
   const [visible, setVisible] = useState(true);
+  const [logoLoaded, setLogoLoaded] = useState(false);
 
   const uniqueUrls = Array.from(new Set(imageUrls.filter(Boolean)));
   const total = uniqueUrls.length;
@@ -31,7 +31,6 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
       finished = true;
       window.clearTimeout(safetyTimer);
       setProgress(100);
-      setLoadedCount(total);
       // Small grace frame so 100% bar renders cleanly before fading out
       window.setTimeout(() => {
         if (cancelled) return;
@@ -57,7 +56,6 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
       if (cancelled || finished || counted.has(src)) return;
       counted.add(src);
       const done = counted.size;
-      setLoadedCount(done);
       setProgress(Math.min(100, Math.round((done / total) * 100)));
       if (done >= total) {
         finish();
@@ -117,11 +115,15 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
 
           <div className="relative z-10 flex flex-col items-center gap-6 w-full max-w-xs">
             {/* Logo */}
-            <div className="relative flex items-center justify-center">
+            <div className="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24">
               <img
                 src="/images/LOGO.png"
                 alt="Fouadfit Logo"
-                className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_0_24px_rgba(214,255,63,0.35)] animate-[loaderFloat_2.2s_ease-in-out_infinite]"
+                decoding="sync"
+                onLoad={() => setLogoLoaded(true)}
+                className={`w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-[0_0_24px_rgba(214,255,63,0.35)] transition-opacity duration-300 ${
+                  logoLoaded ? 'opacity-100 animate-[loaderFloat_2.2s_ease-in-out_infinite]' : 'opacity-0'
+                }`}
               />
             </div>
 
@@ -144,13 +146,8 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ imageUrls, onFinish }) =
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#999D9F]">
-                <span className="font-sans font-semibold">
-                  جاري تحميل الصور ({loadedCount}/{total})...
-                </span>
-                <span className="text-[#D6FF3F] font-bold" dir="ltr">
-                  {progress}%
-                </span>
+              <div className="text-center text-[12px] text-[#999D9F]">
+                <span className="font-sans font-semibold">جاري تجهيز التجربة...</span>
               </div>
             </div>
           </div>
