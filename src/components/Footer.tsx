@@ -11,7 +11,7 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
       <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#999D9F]">
         <div className="flex items-center gap-2.5">
           <img
-            src="/images/LOGO.png"
+            src="/images/LOGO.webp"
             alt="Fouadfit Logo"
             className="w-9 h-9 object-contain drop-shadow-[0_0_10px_rgba(214,255,63,0.25)]"
           />

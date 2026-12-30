@@ -32,7 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, onToggleLang }) => {
           aria-label="Fouadfit Home"
         >
           <img
-            src="/images/LOGO.png"
+            src="/images/LOGO.webp"
             alt="Fouadfit Logo"
             className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-[0_0_12px_rgba(214,255,63,0.3)] transition-transform duration-300 group-hover:scale-110"
           />

@@ -4,10 +4,10 @@ import { ArrowLeft, ArrowRight, ChevronDown, Play } from 'lucide-react';
 import type { Lang } from '../data/coachingData';
 
 const HERO_FRAMES: { src: string; scale: number }[] = [
-  { src: '/images/MAN.png', scale: 1.0 },
-  { src: '/images/MAN1.png', scale: 0.97 },
-  { src: '/images/MAN2.png', scale: 0.98 },
-  { src: '/images/MAN3.png', scale: 1.0 },
+  { src: '/images/MAN.webp', scale: 1.0 },
+  { src: '/images/MAN1.webp', scale: 0.97 },
+  { src: '/images/MAN2.webp', scale: 0.98 },
+  { src: '/images/MAN3.webp', scale: 1.0 },
 ];
 
 const FRAME_DURATION_MS = 5500;
@@ -130,7 +130,7 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
         }}
       />
 
-      {/* Ambient volumetric backlight emanating from the Fouadfit wordmark behind MAN.png */}
+      {/* Ambient volumetric backlight emanating from the Fouadfit wordmark behind MAN.webp */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-[920px] h-[340px] sm:h-[460px] rounded-full bg-[#D6FF3F]/[0.18] blur-[110px] sm:blur-[140px] z-0"
