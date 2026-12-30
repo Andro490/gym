@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navbar } from './components/Navbar';
+import { PageLoader } from './components/PageLoader';
 import { Hero } from './components/Hero';
 import { MarqueeStrip } from './components/MarqueeStrip';
 import { IntroVideo } from './components/IntroVideo';
@@ -39,6 +40,23 @@ export function App() {
   const [promoOpen, setPromoOpen] = useState<boolean>(false);
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
   const [modalInitialStep, setModalInitialStep] = useState<ModalStep>('method');
+  const [loadingDone, setLoadingDone] = useState<boolean>(() => isAdminRoute());
+
+  const handleLoaderFinish = useCallback(() => {
+    setLoadingDone(true);
+  }, []);
+
+  // Preload critical hero images & logo behind the loading screen
+  const preloadUrls = useMemo(
+    () => [
+      '/images/LOGO.png',
+      '/images/MAN.png',
+      '/images/MAN1.png',
+      '/images/MAN2.png',
+      '/images/MAN3.png',
+    ],
+    []
+  );
 
   useEffect(() => {
     // Load live server config so every visitor sees real updates from the VPS
@@ -118,6 +136,9 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#111315] text-[#F5F3EF] relative bg-noise">
+      {!loadingDone && (
+        <PageLoader imageUrls={preloadUrls} onFinish={handleLoaderFinish} />
+      )}
       <Navbar
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
