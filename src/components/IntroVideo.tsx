@@ -1,74 +1,190 @@
-import React, { useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { Lang } from '../data/coachingData';
 
 interface IntroVideoProps {
   lang: Lang;
 }
 
-const YOUTUBE_ID = 'xpM5KOgGhok';
+const VIDEO_SRC = '/images/VEDIO.mp4';
 
 export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
+  const isAr = lang === 'ar';
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [playing, setPlaying] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState('00:00');
+  const [duration, setDuration] = useState('00:00');
 
-  const toggleMute = () => {
+  const formatTime = (sec: number) => {
+    if (!Number.isFinite(sec) || sec < 0) return '00:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = true;
+    vid.play().catch(() => setPlaying(false));
+  }, []);
+
+  const toggleMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid) return;
     const nextMuted = !muted;
+    vid.muted = nextMuted;
     setMuted(nextMuted);
-
-    // Control YouTube iframe audio instantly without reloading the video
-    iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({
-        event: 'command',
-        func: nextMuted ? 'mute' : 'unMute',
-        args: [],
-      }),
-      '*'
-    );
-
-    if (!nextMuted) {
-      iframeRef.current?.contentWindow?.postMessage(
-        JSON.stringify({
-          event: 'command',
-          func: 'playVideo',
-          args: [],
-        }),
-        '*'
-      );
+    if (!nextMuted && vid.paused) {
+      vid.play().catch(() => {});
+      setPlaying(true);
     }
+  };
+
+  const togglePlay = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      setPlaying(true);
+    } else {
+      vid.pause();
+      setPlaying(false);
+    }
+  };
+
+  const handleFullscreen = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.requestFullscreen) {
+      vid.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    vid.currentTime = ratio * vid.duration;
   };
 
   return (
     <section className="py-16 sm:py-24 bg-[#111315] relative">
       <div className="max-w-5xl mx-auto px-5 sm:px-8">
-        <div className="relative w-full aspect-[9/16] md:aspect-video rounded-2xl overflow-hidden border border-[#D6FF3F]/40 bg-[#191C1F] shadow-[0_25px_90px_rgba(0,0,0,0.85)]">
-          {/* Autoplay muted YouTube embed controlled via postMessage */}
-          <iframe
-            ref={iframeRef}
-            src={`https://www.youtube.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&enablejsapi=1&rel=0&modestbranding=1&playsinline=1`}
-            title={lang === 'ar' ? 'فيديو تعريفي — فؤاد كوتشينج' : 'Intro Video — Fouad Coaching'}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            className="w-full h-full border-0"
+        <div
+          onClick={togglePlay}
+          className="relative w-full aspect-[9/16] md:aspect-video rounded-2xl overflow-hidden border border-[#D6FF3F]/40 bg-[#191C1F] shadow-[0_25px_90px_rgba(0,0,0,0.85)] cursor-pointer group"
+        >
+          {/* Ambient blurred backdrop so vertical video fills widescreen laptops cleanly */}
+          <div
+            aria-hidden="true"
+            className="hidden md:block absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,255,63,0.12)_0%,#191C1F_52%,#111315_100%)]"
           />
 
-          {/* Floating Unmute / Mute Pill Button (top corner like reference) */}
+          <video
+            ref={videoRef}
+            src={VIDEO_SRC}
+            autoPlay
+            muted={muted}
+            loop
+            playsInline
+            preload="metadata"
+            onLoadedMetadata={(e) => {
+              setDuration(formatTime(e.currentTarget.duration));
+            }}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              setCurrentTime(formatTime(v.currentTime));
+              if (v.duration > 0) setProgress((v.currentTime / v.duration) * 100);
+            }}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            className="relative z-10 w-full h-full object-contain object-center"
+          />
+
+          {/* Subtle bottom gradient for controls readability */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-28 bg-gradient-to-t from-[#111315]/90 via-[#111315]/40 to-transparent"
+          />
+
+          {/* Floating Unmute / Mute Pill Button */}
           <button
             type="button"
             onClick={toggleMute}
             className="absolute top-4 end-4 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111315]/85 backdrop-blur-md border border-[#D6FF3F]/60 text-[#F5F3EF] text-xs sm:text-sm font-bold hover:bg-[#D6FF3F] hover:text-[#111315] transition-all duration-200 cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.55)]"
           >
             {muted ? (
-              <VolumeX className="w-4 h-4 text-[#D6FF3F] group-hover:text-[#111315]" />
+              <VolumeX className="w-4 h-4 text-[#D6FF3F]" />
             ) : (
               <Volume2 className="w-4 h-4" />
             )}
             <span>
               {muted
-                ? lang === 'ar' ? 'تشغيل الصوت' : 'Unmute'
-                : lang === 'ar' ? 'كتم الصوت' : 'Mute'}
+                ? isAr ? 'تشغيل الصوت' : 'Unmute'
+                : isAr ? 'كتم الصوت' : 'Mute'}
             </span>
           </button>
+
+          {/* Center Play Indicator when paused */}
+          {!playing && (
+            <div className="pointer-events-none absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#D6FF3F] text-[#111315] flex items-center justify-center shadow-[0_0_40px_rgba(214,255,63,0.45)]">
+              <Play className="w-7 h-7 fill-current ms-1" />
+            </div>
+          )}
+
+          {/* Bottom Controls Bar */}
+          <div
+            dir="ltr"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-6 pb-4 pt-2 space-y-2"
+          >
+            {/* Interactive Seek Bar */}
+            <div
+              onClick={handleSeek}
+              className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden cursor-pointer hover:h-2 transition-all"
+            >
+              <div
+                className="h-full bg-[#D6FF3F] rounded-full transition-[width] duration-100"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-mono-tech text-[#F5F3EF]/90">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={playing ? 'Pause' : 'Play'}
+                  className="p-1 rounded hover:text-[#D6FF3F] transition-colors cursor-pointer"
+                >
+                  {playing ? (
+                    <Pause className="w-4 h-4" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current" />
+                  )}
+                </button>
+                <span>
+                  {currentTime} / {duration}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleFullscreen}
+                aria-label="Fullscreen"
+                className="p-1 rounded hover:text-[#D6FF3F] transition-colors cursor-pointer"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>

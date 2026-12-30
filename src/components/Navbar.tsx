@@ -29,11 +29,15 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, onToggleLang }) => {
         <a
           href="#hero"
           className="flex items-center gap-2.5 group focus:outline-none"
-          aria-label="Fouad Coaching Home"
+          aria-label="Fouadfit Home"
         >
-          <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#F5F3EF]">
-            {lang === 'ar' ? 'فؤاد' : 'FOUAD'}{' '}
-            <span className="text-[#D6FF3F]">{lang === 'ar' ? 'كوتشينج' : 'COACHING'}</span>
+          <img
+            src="/images/LOGO.png"
+            alt="Fouadfit Logo"
+            className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-[0_0_12px_rgba(214,255,63,0.3)] transition-transform duration-300 group-hover:scale-110"
+          />
+          <span className="font-display text-xl sm:text-2xl font-black tracking-tight text-[#F5F3EF]" dir="ltr">
+            Fouad<span className="text-[#D6FF3F]">fit</span>
           </span>
         </a>
 
@@ -44,6 +48,9 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, onToggleLang }) => {
           </a>
           <a href="#programs" className="hover:text-[#F5F3EF] transition-colors">
             {lang === 'ar' ? 'الباقات والأسعار' : 'Plans & Pricing'}
+          </a>
+          <a href="#calculators" className="hover:text-[#F5F3EF] transition-colors">
+            {lang === 'ar' ? 'الحاسبات' : 'Calculators'}
           </a>
           <a href="#comparison" className="hover:text-[#F5F3EF] transition-colors">
             {lang === 'ar' ? 'المقارنة' : 'Compare'}

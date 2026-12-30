@@ -4,6 +4,7 @@ import { Hero } from './components/Hero';
 import { MarqueeStrip } from './components/MarqueeStrip';
 import { IntroVideo } from './components/IntroVideo';
 import { CoachingPrograms } from './components/CoachingPrograms';
+import { FitnessCalculators } from './components/FitnessCalculators';
 import { HowToStartStrip } from './components/HowToStartStrip';
 import { ComparisonTable } from './components/ComparisonTable';
 import { TransformationGallery } from './components/TransformationGallery';
@@ -133,6 +134,7 @@ export function App() {
           onChangeDuration={setDuration}
           onSelectPlan={handleSelectPlan}
         />
+        <FitnessCalculators lang={lang} />
         <HowToStartStrip lang={lang} />
         <ComparisonTable
           lang={lang}

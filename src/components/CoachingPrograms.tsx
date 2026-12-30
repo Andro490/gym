@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { PLANS, type DurationKey, type Lang } from '../data/coachingData';
@@ -30,10 +30,39 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
   onSelectPlan,
 }) => {
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
+  const [impactActive, setImpactActive] = useState(false);
+
+  useEffect(() => {
+    let clearTimer: number | undefined;
+    const onImpact = () => {
+      setImpactActive(false);
+      window.requestAnimationFrame(() => {
+        setImpactActive(true);
+        if (clearTimer) window.clearTimeout(clearTimer);
+        clearTimer = window.setTimeout(() => setImpactActive(false), 1250);
+      });
+    };
+    window.addEventListener('fouad:plans-impact', onImpact);
+    return () => {
+      window.removeEventListener('fouad:plans-impact', onImpact);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, []);
 
   return (
-    <section id="programs" className="py-20 sm:py-28 bg-[#111315] relative">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+    <section id="programs" className="py-20 sm:py-28 bg-[#111315] relative overflow-hidden">
+      {/* Surprise Shockwave Burst when Flying Arrow Lands */}
+      {impactActive && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-28 left-1/2 -translate-x-1/2 z-0 flex items-center justify-center"
+        >
+          <span className="w-40 h-40 rounded-full border-2 border-[#D6FF3F]/80 shadow-[0_0_60px_rgba(214,255,63,0.55)] animate-[plansShockwave_950ms_ease-out_forwards]" />
+          <span className="absolute w-72 h-72 rounded-full bg-[#D6FF3F]/20 blur-[70px] animate-[plansFlash_950ms_ease-out_forwards]" />
+        </div>
+      )}
+
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 relative z-10">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto space-y-4 mb-12">
           <span className="inline-block px-4 py-1.5 rounded-full border border-white/10 bg-[#191C1F] text-xs font-bold text-[#999D9F]">
@@ -101,7 +130,7 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
 
         {/* 3 Pricing Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-stretch">
-          {PLANS.map((plan) => {
+          {PLANS.map((plan, cardIdx) => {
             const p = plan.pricing[duration];
             const eff = getEffectivePlanPrice(siteConfig, plan.id, duration);
             const isRec = Boolean(plan.recommended);
@@ -110,6 +139,13 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
             return (
               <div
                 key={plan.id}
+                style={
+                  impactActive
+                    ? {
+                        animation: `plansCardImpact 780ms cubic-bezier(0.22, 1, 0.36, 1) ${cardIdx * 95}ms both`,
+                      }
+                    : undefined
+                }
                 className={`relative rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 ${
                   isRec
                     ? 'bg-[#191C1F] border-2 border-[#D6FF3F] shadow-[0_24px_80px_rgba(214,255,63,0.10)]'
@@ -204,6 +240,22 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
           })}
         </div>
       </div>
+
+      <style>{`
+        @keyframes plansShockwave {
+          0% { transform: scale(0.35); opacity: 1; }
+          100% { transform: scale(6.5); opacity: 0; }
+        }
+        @keyframes plansFlash {
+          0% { transform: scale(0.4); opacity: 0.9; }
+          100% { transform: scale(3.2); opacity: 0; }
+        }
+        @keyframes plansCardImpact {
+          0% { transform: translateY(22px) scale(0.96); box-shadow: 0 0 0 rgba(214,255,63,0); }
+          45% { transform: translateY(-6px) scale(1.025); box-shadow: 0 0 42px rgba(214,255,63,0.38); }
+          100% { transform: translateY(0) scale(1); }
+        }
+      `}</style>
     </section>
   );
 };

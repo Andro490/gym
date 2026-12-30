@@ -74,7 +74,7 @@ export const TransformationGallery: React.FC<TransformationGalleryProps> = ({
               {/* Top Header */}
               <div className="p-4 flex items-center justify-between border-b border-white/10 bg-[#111315]/60">
                 <span className="font-mono-tech text-xs text-[#999D9F]">
-                  FOUAD COACHING
+                  FOUADFIT
                 </span>
                 <span className="px-3 py-1 rounded-full bg-[#292D30] text-[#D6FF3F] text-xs font-bold">
                   {lang === 'ar' ? item.durationAr : item.durationEn || item.durationAr}
