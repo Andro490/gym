@@ -1,4 +1,4 @@
-import { TRANSFORMATIONS, type DurationKey } from '../data/coachingData';
+import { PLANS, TRANSFORMATIONS, type DurationKey } from '../data/coachingData';
 
 export interface EditableTransformation {
   id: string;
@@ -12,6 +12,28 @@ export interface EditableTransformation {
   storyEn: string;
   beforeImg: string;
   afterImg: string;
+}
+
+export interface PlanFeatureConfig {
+  textAr: string;
+  textEn: string;
+  highlighted?: boolean;
+}
+
+export interface PlanTextConfig {
+  badgeAr: string;
+  badgeEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  noteAr: string;
+  noteEn: string;
+  ctaAr: string;
+  ctaEn: string;
+  features: PlanFeatureConfig[];
 }
 
 export interface PlanPriceConfig {
@@ -32,6 +54,11 @@ export interface SiteConfig {
     advanced: Record<DurationKey, PlanPriceConfig>;
     vip: Record<DurationKey, PlanPriceConfig>;
   };
+  planTexts: {
+    standard: PlanTextConfig;
+    advanced: PlanTextConfig;
+    vip: PlanTextConfig;
+  };
   promo: {
     enabled: boolean;
     imageUrl: string;
@@ -48,9 +75,33 @@ export interface SiteConfig {
   };
   transformations: EditableTransformation[];
   whatsappReviews: WhatsappReview[];
+  showWhatsappReviews: boolean;
 }
 
 export const STORAGE_KEY = 'fouad_coaching_site_config_v1';
+
+function buildDefaultPlanText(id: 'standard' | 'advanced' | 'vip'): PlanTextConfig {
+  const plan = PLANS.find((p) => p.id === id) || PLANS[0];
+  return {
+    badgeAr: plan.badge?.ar ?? '',
+    badgeEn: plan.badge?.en ?? '',
+    subtitleAr: plan.subtitle.ar,
+    subtitleEn: plan.subtitle.en,
+    nameAr: plan.name.ar,
+    nameEn: plan.name.en,
+    descAr: plan.desc.ar,
+    descEn: plan.desc.en,
+    noteAr: plan.note.ar,
+    noteEn: plan.note.en,
+    ctaAr: plan.cta.ar,
+    ctaEn: plan.cta.en,
+    features: plan.features.map((f) => ({
+      textAr: f.text.ar,
+      textEn: f.text.en,
+      highlighted: Boolean(f.highlighted),
+    })),
+  };
+}
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   discountEnabled: false,
@@ -70,6 +121,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       '6m': { price: '12,000', oldPrice: '24,000', discountPercent: 50 },
       '12m': { price: '20,000', oldPrice: '48,000', discountPercent: 58 },
     },
+  },
+  planTexts: {
+    standard: buildDefaultPlanText('standard'),
+    advanced: buildDefaultPlanText('advanced'),
+    vip: buildDefaultPlanText('vip'),
   },
   promo: {
     enabled: false,
@@ -99,6 +155,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     afterImg: t.afterImg,
   })),
   whatsappReviews: [],
+  showWhatsappReviews: true,
 };
 
 export function mergeSiteConfig(parsed?: Partial<SiteConfig> | null): SiteConfig {
@@ -122,6 +179,29 @@ export function mergeSiteConfig(parsed?: Partial<SiteConfig> | null): SiteConfig
         ...(parsed.prices?.vip ?? {}),
       },
     },
+    planTexts: {
+      standard: {
+        ...DEFAULT_SITE_CONFIG.planTexts.standard,
+        ...(parsed.planTexts?.standard ?? {}),
+        features: Array.isArray(parsed.planTexts?.standard?.features)
+          ? parsed.planTexts.standard.features
+          : DEFAULT_SITE_CONFIG.planTexts.standard.features,
+      },
+      advanced: {
+        ...DEFAULT_SITE_CONFIG.planTexts.advanced,
+        ...(parsed.planTexts?.advanced ?? {}),
+        features: Array.isArray(parsed.planTexts?.advanced?.features)
+          ? parsed.planTexts.advanced.features
+          : DEFAULT_SITE_CONFIG.planTexts.advanced.features,
+      },
+      vip: {
+        ...DEFAULT_SITE_CONFIG.planTexts.vip,
+        ...(parsed.planTexts?.vip ?? {}),
+        features: Array.isArray(parsed.planTexts?.vip?.features)
+          ? parsed.planTexts.vip.features
+          : DEFAULT_SITE_CONFIG.planTexts.vip.features,
+      },
+    },
     promo: {
       ...DEFAULT_SITE_CONFIG.promo,
       ...(parsed.promo ?? {}),
@@ -137,6 +217,10 @@ export function mergeSiteConfig(parsed?: Partial<SiteConfig> | null): SiteConfig
     whatsappReviews: Array.isArray(parsed.whatsappReviews)
       ? parsed.whatsappReviews
       : DEFAULT_SITE_CONFIG.whatsappReviews,
+    showWhatsappReviews:
+      typeof parsed.showWhatsappReviews === 'boolean'
+        ? parsed.showWhatsappReviews
+        : DEFAULT_SITE_CONFIG.showWhatsappReviews,
   };
 }
 

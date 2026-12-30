@@ -5,9 +5,14 @@ import type { Lang } from '../data/coachingData';
 interface NavbarProps {
   lang: Lang;
   onToggleLang: () => void;
+  showTestimonials?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ lang, onToggleLang }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  lang,
+  onToggleLang,
+  showTestimonials = true,
+}) => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -55,9 +60,11 @@ export const Navbar: React.FC<NavbarProps> = ({ lang, onToggleLang }) => {
           <a href="#comparison" className="hover:text-[#F5F3EF] transition-colors">
             {lang === 'ar' ? 'المقارنة' : 'Compare'}
           </a>
-          <a href="#testimonials" className="hover:text-[#F5F3EF] transition-colors">
-            {lang === 'ar' ? 'آراء العملاء' : 'Testimonials'}
-          </a>
+          {showTestimonials && (
+            <a href="#testimonials" className="hover:text-[#F5F3EF] transition-colors">
+              {lang === 'ar' ? 'آراء العملاء' : 'Testimonials'}
+            </a>
+          )}
           <a href="#payment" className="hover:text-[#F5F3EF] transition-colors">
             {lang === 'ar' ? 'طريقة الاشتراك' : 'How to Join'}
           </a>

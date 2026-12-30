@@ -126,7 +126,11 @@
     const sx = x + w * (flip ? .32 : .68), sy = y + h * .7, ex = flip ? Math.min(r.r, sx - 40) : Math.max(r.l, sx + 40), ey = Math.max(r.t, Math.min(r.b, sy)) + (above ? 14 : 0);
     const up = Math.atan2(sy - ey, Math.abs(ex - sx)) * 180 / Math.PI; box.style.setProperty('--a', -Math.max(above ? -50 : -35, Math.min(52, up)) + 'deg');
     const text = t(s), last = i === STOPS.length - 1, row = el('div', '', 'row');
-    row.append(el('button', last ? (en() ? 'Done' : 'تمام') : (en() ? 'Next' : 'التالي'), '', () => last ? small() : go(i + 1)), el('button', en() ? 'Hide' : 'إخفاء', 'x', () => { remember(true); small(); }));
+    const finishTour = () => { STOPS.forEach((_, idx) => seen.add(idx)); remember(true); small(); };
+    row.append(
+      el('button', last ? (en() ? 'Done' : 'تمام') : (en() ? 'Next' : 'التالي'), '', () => last ? finishTour() : go(i + 1)),
+      el('button', en() ? 'Hide' : 'إخفاء', 'x', finishTour)
+    );
     bub.dir = en() ? 'ltr' : 'rtl'; bub.replaceChildren(el('p', text), row);
     later(() => {
       man.classList.remove('go'); man.classList.add('point'); ring.classList.add('on');

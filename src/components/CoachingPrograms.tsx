@@ -133,8 +133,46 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
           {PLANS.map((plan, cardIdx) => {
             const p = plan.pricing[duration];
             const eff = getEffectivePlanPrice(siteConfig, plan.id, duration);
+            const txt = siteConfig.planTexts?.[plan.id];
             const isRec = Boolean(plan.recommended);
             const showDiscount = eff.showDiscount;
+            const badgeText = txt
+              ? lang === 'ar'
+                ? txt.badgeAr
+                : txt.badgeEn
+              : plan.badge?.[lang] ?? '';
+            const subtitleText = txt
+              ? lang === 'ar'
+                ? txt.subtitleAr
+                : txt.subtitleEn
+              : plan.subtitle[lang];
+            const nameText = txt
+              ? lang === 'ar'
+                ? txt.nameAr
+                : txt.nameEn
+              : plan.name[lang];
+            const descText = txt
+              ? lang === 'ar'
+                ? txt.descAr
+                : txt.descEn
+              : plan.desc[lang];
+            const noteText = txt
+              ? lang === 'ar'
+                ? txt.noteAr
+                : txt.noteEn
+              : plan.note[lang];
+            const ctaText = txt
+              ? lang === 'ar'
+                ? txt.ctaAr
+                : txt.ctaEn
+              : plan.cta[lang];
+            const featureList =
+              txt?.features ??
+              plan.features.map((f) => ({
+                textAr: f.text.ar,
+                textEn: f.text.en,
+                highlighted: f.highlighted,
+              }));
 
             return (
               <div
@@ -152,7 +190,7 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
                     : 'bg-[#191C1F] border border-white/10'
                 }`}
               >
-                {plan.badge && (
+                {badgeText.trim() && (
                   <div
                     className={`absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-4 py-1 rounded-full text-[11px] font-bold ${
                       isRec
@@ -160,7 +198,7 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
                         : 'bg-[#292D30] text-[#F5F3EF] border border-white/15'
                     }`}
                   >
-                    {plan.badge[lang]}
+                    {badgeText}
                   </div>
                 )}
 
@@ -168,12 +206,12 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
                   {/* Top Info */}
                   <div className="text-center space-y-2 pt-3 pb-6 mb-6 border-b border-white/10">
                     <span className="text-xs font-bold text-[#999D9F] block">
-                      {plan.subtitle[lang]}
+                      {subtitleText}
                     </span>
                     <h3 className="font-display text-2xl font-black text-[#F5F3EF]">
-                      {plan.name[lang]}
+                      {nameText}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#999D9F]">{plan.desc[lang]}</p>
+                    <p className="text-xs sm:text-sm text-[#999D9F]">{descText}</p>
 
                     <div className="pt-4 flex items-baseline justify-center gap-2">
                       <span className="font-mono-tech text-4xl sm:text-5xl font-extrabold text-[#F5F3EF]">
@@ -198,12 +236,12 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
                       </div>
                     )}
 
-                    <p className="text-xs font-bold text-[#999D9F] pt-1">{plan.note[lang]}</p>
+                    <p className="text-xs font-bold text-[#999D9F] pt-1">{noteText}</p>
                   </div>
 
                   {/* Feature List */}
                   <ul className="space-y-3 mb-8">
-                    {plan.features.map((feat, idx) => (
+                    {featureList.map((feat, idx) => (
                       <li
                         key={idx}
                         className={`flex items-start gap-2.5 text-sm ${
@@ -217,7 +255,7 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
                             feat.highlighted || isRec ? 'text-[#D6FF3F]' : 'text-[#999D9F]'
                           }`}
                         />
-                        <span>{feat.text[lang]}</span>
+                        <span>{lang === 'ar' ? feat.textAr : feat.textEn}</span>
                       </li>
                     ))}
                   </ul>
@@ -225,14 +263,14 @@ export const CoachingPrograms: React.FC<CoachingProgramsProps> = ({
 
                 {/* CTA Button */}
                 <button
-                  onClick={() => onSelectPlan(plan.name[lang], `${eff.displayPrice} ${lang === 'ar' ? 'جنيه' : 'EGP'}`)}
+                  onClick={() => onSelectPlan(nameText, `${eff.displayPrice} ${lang === 'ar' ? 'جنيه' : 'EGP'}`)}
                   className={`w-full py-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer ${
                     isRec
                       ? 'bg-[#D6FF3F] text-[#111315] hover:bg-[#e4ff75] shadow-[0_0_25px_rgba(214,255,63,0.2)]'
                       : 'bg-[#292D30] text-[#F5F3EF] border border-white/10 hover:border-[#D6FF3F]/60 hover:text-[#D6FF3F]'
                   }`}
                 >
-                  <span>{plan.cta[lang]}</span>
+                  <span>{ctaText}</span>
                   <ArrowIcon className="w-4 h-4" />
                 </button>
               </div>

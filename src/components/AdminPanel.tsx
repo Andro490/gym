@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   Eye,
+  EyeOff,
   ImagePlus,
   LogOut,
   Plus,
@@ -15,6 +16,7 @@ import {
 import { type DurationKey } from '../data/coachingData';
 import {
   type EditableTransformation,
+  type PlanTextConfig,
   type SiteConfig,
   autoTranslateArToEn,
   compressImageFile,
@@ -110,6 +112,90 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }));
   };
 
+  const updatePlanText = (
+    planId: 'standard' | 'advanced' | 'vip',
+    field: 'badgeAr' | 'subtitleAr' | 'nameAr' | 'descAr' | 'noteAr' | 'ctaAr',
+    value: string
+  ) => {
+    const mirrorMap: Record<typeof field, keyof PlanTextConfig> = {
+      badgeAr: 'badgeEn',
+      subtitleAr: 'subtitleEn',
+      nameAr: 'nameEn',
+      descAr: 'descEn',
+      noteAr: 'noteEn',
+      ctaAr: 'ctaEn',
+    };
+    const mirrorField = mirrorMap[field];
+    setDraft((prev) => ({
+      ...prev,
+      planTexts: {
+        ...prev.planTexts,
+        [planId]: {
+          ...prev.planTexts[planId],
+          [field]: value,
+          [mirrorField]: value,
+        },
+      },
+    }));
+  };
+
+  const updatePlanFeature = (
+    planId: 'standard' | 'advanced' | 'vip',
+    idx: number,
+    patch: { textAr?: string; highlighted?: boolean }
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      planTexts: {
+        ...prev.planTexts,
+        [planId]: {
+          ...prev.planTexts[planId],
+          features: prev.planTexts[planId].features.map((f, i) =>
+            i === idx
+              ? {
+                  ...f,
+                  ...patch,
+                  ...(patch.textAr !== undefined ? { textEn: patch.textAr } : {}),
+                }
+              : f
+          ),
+        },
+      },
+    }));
+  };
+
+  const addPlanFeature = (planId: 'standard' | 'advanced' | 'vip') => {
+    setDraft((prev) => ({
+      ...prev,
+      planTexts: {
+        ...prev.planTexts,
+        [planId]: {
+          ...prev.planTexts[planId],
+          features: [
+            ...prev.planTexts[planId].features,
+            { textAr: 'ميزة جديدة', textEn: 'ميزة جديدة', highlighted: false },
+          ],
+        },
+      },
+    }));
+  };
+
+  const deletePlanFeature = (
+    planId: 'standard' | 'advanced' | 'vip',
+    idx: number
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      planTexts: {
+        ...prev.planTexts,
+        [planId]: {
+          ...prev.planTexts[planId],
+          features: prev.planTexts[planId].features.filter((_, i) => i !== idx),
+        },
+      },
+    }));
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -147,8 +233,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         })
       );
 
+      const translatedPlanTextsEntries = await Promise.all(
+        (['standard', 'advanced', 'vip'] as const).map(async (planId) => {
+          const p = draft.planTexts[planId];
+          const [badgeEn, subtitleEn, nameEn, descEn, noteEn, ctaEn, features] =
+            await Promise.all([
+              p.badgeAr.trim() ? autoTranslateArToEn(p.badgeAr) : Promise.resolve(''),
+              autoTranslateArToEn(p.subtitleAr),
+              autoTranslateArToEn(p.nameAr),
+              autoTranslateArToEn(p.descAr),
+              autoTranslateArToEn(p.noteAr),
+              autoTranslateArToEn(p.ctaAr),
+              Promise.all(
+                p.features.map(async (f) => ({
+                  ...f,
+                  textEn: (await autoTranslateArToEn(f.textAr)) || f.textAr,
+                }))
+              ),
+            ]);
+          return [
+            planId,
+            {
+              ...p,
+              badgeEn,
+              subtitleEn: subtitleEn || p.subtitleAr,
+              nameEn: nameEn || p.nameAr,
+              descEn: descEn || p.descAr,
+              noteEn: noteEn || p.noteAr,
+              ctaEn: ctaEn || p.ctaAr,
+              features,
+            },
+          ] as const;
+        })
+      );
+
       const finalConfig: SiteConfig = {
         ...draft,
+        planTexts: Object.fromEntries(translatedPlanTextsEntries) as SiteConfig['planTexts'],
         transformations: translatedTransforms,
       };
       setDraft(finalConfig);
@@ -567,90 +688,235 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </section>
 
-        {/* 2. Plan Prices Management */}
+        {/* 2. Plan Prices & Text Management */}
         <section className="rounded-2xl bg-[#191C1F] border border-white/10 p-6 sm:p-8 space-y-6">
           <h2 className="font-display text-xl font-extrabold text-[#F5F3EF] border-b border-white/10 pb-4">
-            أسعار الباقات والخصومات (بالجنيه المصري)
+            أسعار ونصوص الباقات (بالجنيه المصري)
           </h2>
 
           <div className="space-y-6">
-            {PLAN_LABELS.map((plan) => (
-              <div
-                key={plan.id}
-                className="rounded-xl bg-[#111315] border border-white/10 p-5 space-y-4"
-              >
-                <h3 className="font-display text-base font-extrabold text-[#D6FF3F]">
-                  {plan.name}
-                </h3>
+            {PLAN_LABELS.map((plan) => {
+              const txt = draft.planTexts[plan.id];
+              return (
+                <div
+                  key={plan.id}
+                  className="rounded-xl bg-[#111315] border border-white/10 p-5 space-y-5"
+                >
+                  <h3 className="font-display text-base font-extrabold text-[#D6FF3F]">
+                    {txt.nameAr || plan.name}
+                  </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {DURATIONS.map((dur) => {
-                    const cell = draft.prices[plan.id][dur.id];
-                    return (
-                      <div
-                        key={dur.id}
-                        className="rounded-lg bg-[#191C1F] border border-white/5 p-3.5 space-y-2.5"
-                      >
-                        <div className="text-xs font-bold text-[#F5F3EF]">
-                          مدة: {dur.label}
-                        </div>
-                        <div>
-                          <label className="block text-[10px] text-[#999D9F] mb-1">
-                            السعر الحالي
-                          </label>
-                          <input
-                            type="text"
-                            dir="ltr"
-                            value={cell.price}
-                            onChange={(e) =>
-                              updatePrice(plan.id, dur.id, 'price', e.target.value)
-                            }
-                            className="w-full px-3 py-2 rounded-lg bg-[#111315] border border-white/10 text-sm font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
-                          />
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {DURATIONS.map((dur) => {
+                      const cell = draft.prices[plan.id][dur.id];
+                      return (
+                        <div
+                          key={dur.id}
+                          className="rounded-lg bg-[#191C1F] border border-white/5 p-3.5 space-y-2.5"
+                        >
+                          <div className="text-xs font-bold text-[#F5F3EF]">
+                            مدة: {dur.label}
+                          </div>
                           <div>
                             <label className="block text-[10px] text-[#999D9F] mb-1">
-                              السعر قبل الخصم
+                              السعر الحالي
                             </label>
                             <input
                               type="text"
                               dir="ltr"
-                              value={cell.oldPrice}
+                              value={cell.price}
                               onChange={(e) =>
-                                updatePrice(plan.id, dur.id, 'oldPrice', e.target.value)
+                                updatePrice(plan.id, dur.id, 'price', e.target.value)
                               }
-                              className="w-full px-2.5 py-2 rounded-lg bg-[#111315] border border-white/10 text-xs font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                              className="w-full px-3 py-2 rounded-lg bg-[#111315] border border-white/10 text-sm font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
                             />
                           </div>
-                          <div>
-                            <label className="block text-[10px] text-[#999D9F] mb-1">
-                              الخصم %
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={95}
-                              dir="ltr"
-                              value={cell.discountPercent}
-                              onChange={(e) =>
-                                updatePrice(
-                                  plan.id,
-                                  dur.id,
-                                  'discountPercent',
-                                  e.target.value
-                                )
-                              }
-                              className="w-full px-2.5 py-2 rounded-lg bg-[#111315] border border-white/10 text-xs font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
-                            />
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[10px] text-[#999D9F] mb-1">
+                                السعر قبل الخصم
+                              </label>
+                              <input
+                                type="text"
+                                dir="ltr"
+                                value={cell.oldPrice}
+                                onChange={(e) =>
+                                  updatePrice(plan.id, dur.id, 'oldPrice', e.target.value)
+                                }
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#111315] border border-white/10 text-xs font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#999D9F] mb-1">
+                                الخصم %
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={95}
+                                dir="ltr"
+                                value={cell.discountPercent}
+                                onChange={(e) =>
+                                  updatePrice(
+                                    plan.id,
+                                    dur.id,
+                                    'discountPercent',
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full px-2.5 py-2 rounded-lg bg-[#111315] border border-white/10 text-xs font-mono-tech text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                              />
+                            </div>
                           </div>
                         </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Editable Texts & Features for this Plan */}
+                  <div className="border-t border-white/10 pt-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-extrabold text-[#F5F3EF]">
+                          تعديل الكلام المكتوب داخل الباقة
+                        </h4>
+                        <p className="text-[11px] text-[#999D9F]">
+                          اكتب بالعربي فقط — الترجمة الإنجليزية تتم تلقائياً عند الضغط على زر «حفظ وترجمة تلقائية».
+                        </p>
                       </div>
-                    );
-                  })}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          اسم الباقة
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.nameAr}
+                          onChange={(e) => updatePlanText(plan.id, 'nameAr', e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          العنوان الفرعي الصغير
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.subtitleAr}
+                          onChange={(e) =>
+                            updatePlanText(plan.id, 'subtitleAr', e.target.value)
+                          }
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          شارة أعلى الكارت (اختياري)
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.badgeAr}
+                          placeholder="مثال: الخيار الأكثر طلباً"
+                          onChange={(e) => updatePlanText(plan.id, 'badgeAr', e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          نص زرار الاشتراك
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.ctaAr}
+                          onChange={(e) => updatePlanText(plan.id, 'ctaAr', e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          الوصف أسفل اسم الباقة
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.descAr}
+                          onChange={(e) => updatePlanText(plan.id, 'descAr', e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#999D9F] mb-1">
+                          الملاحظة أسفل السعر
+                        </label>
+                        <input
+                          type="text"
+                          value={txt.noteAr}
+                          onChange={(e) => updatePlanText(plan.id, 'noteAr', e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#191C1F] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Features List Editor */}
+                    <div className="space-y-2.5 pt-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#F5F3EF]">
+                          مميزات الباقة ({txt.features.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => addPlanFeature(plan.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D6FF3F]/15 border border-[#D6FF3F]/40 text-[#D6FF3F] text-xs font-bold hover:bg-[#D6FF3F]/25 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>إضافة ميزة</span>
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {txt.features.map((feat, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-wrap sm:flex-nowrap items-center gap-2 rounded-xl bg-[#191C1F] border border-white/10 p-2.5"
+                          >
+                            <input
+                              type="text"
+                              value={feat.textAr}
+                              onChange={(e) =>
+                                updatePlanFeature(plan.id, idx, { textAr: e.target.value })
+                              }
+                              className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#111315] border border-white/10 text-sm text-[#F5F3EF] focus:outline-none focus:border-[#D6FF3F]"
+                            />
+                            <label className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#111315] border border-white/10 text-[11px] font-bold text-[#999D9F] hover:text-[#F5F3EF] cursor-pointer shrink-0">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(feat.highlighted)}
+                                onChange={(e) =>
+                                  updatePlanFeature(plan.id, idx, {
+                                    highlighted: e.target.checked,
+                                  })
+                                }
+                                className="w-3.5 h-3.5 accent-[#D6FF3F] cursor-pointer"
+                              />
+                              <span>مميزة</span>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => deletePlanFeature(plan.id, idx)}
+                              aria-label="حذف الميزة"
+                              className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 hover:bg-red-500/20 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -855,17 +1121,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 ارفع صورة أو عدة اسكرينات لمحادثات واتساب مرة واحدة — بتتحفظ وتظهر تلقائياً في الموقع.
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D6FF3F] text-[#111315] text-xs font-extrabold hover:bg-[#e4ff75] transition-colors cursor-pointer">
-              <ImagePlus className="w-4 h-4" />
-              <span>رفع اسكرينات واتساب</span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={handleUploadWhatsappReviews}
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  persistDraft({
+                    ...draft,
+                    showWhatsappReviews: !draft.showWhatsappReviews,
+                  })
+                }
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                  draft.showWhatsappReviews
+                    ? 'bg-[#111315] border-[#D6FF3F]/50 text-[#D6FF3F] hover:bg-[#D6FF3F]/10'
+                    : 'bg-red-500/10 border-red-500/40 text-red-300 hover:bg-red-500/20'
+                }`}
+              >
+                {draft.showWhatsappReviews ? (
+                  <>
+                    <Eye className="w-4 h-4" />
+                    <span>ظاهر في الموقع</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-4 h-4" />
+                    <span>مخفي من الموقع</span>
+                  </>
+                )}
+              </button>
+
+              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D6FF3F] text-[#111315] text-xs font-extrabold hover:bg-[#e4ff75] transition-colors cursor-pointer">
+                <ImagePlus className="w-4 h-4" />
+                <span>رفع اسكرينات واتساب</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleUploadWhatsappReviews}
+                />
+              </label>
+            </div>
           </div>
 
           {draft.whatsappReviews.length === 0 ? (

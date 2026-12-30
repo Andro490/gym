@@ -134,6 +134,7 @@ export function App() {
       <Navbar
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+        showTestimonials={siteConfig.showWhatsappReviews}
       />
       <main>
         <Hero lang={lang} />
@@ -155,7 +156,9 @@ export function App() {
           siteConfig={siteConfig}
           onSelectPlan={handleSelectPlan}
         />
-        <Testimonials lang={lang} screenshots={siteConfig.whatsappReviews} />
+        {siteConfig.showWhatsappReviews && (
+          <Testimonials lang={lang} screenshots={siteConfig.whatsappReviews} />
+        )}
         <PaymentSteps
           lang={lang}
           siteConfig={siteConfig}
