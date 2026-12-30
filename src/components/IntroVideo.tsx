@@ -134,7 +134,7 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
       <div className="max-w-5xl mx-auto px-5 sm:px-8">
         <div
           onClick={togglePlay}
-          className="relative w-full aspect-[9/16] md:aspect-video rounded-2xl overflow-hidden border border-[#D6FF3F]/40 bg-[#191C1F] shadow-[0_25px_90px_rgba(0,0,0,0.85)] cursor-pointer group"
+          className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#D6FF3F]/40 bg-[#191C1F] shadow-[0_25px_90px_rgba(0,0,0,0.85)] cursor-pointer group"
         >
           {/* Ambient blurred backdrop so vertical video fills widescreen laptops cleanly */}
           <div
@@ -173,7 +173,7 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
           <button
             type="button"
             onClick={toggleMute}
-            className="absolute top-4 end-4 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111315]/85 backdrop-blur-md border border-[#D6FF3F]/60 text-[#F5F3EF] text-xs sm:text-sm font-bold hover:bg-[#D6FF3F] hover:text-[#111315] transition-all duration-200 cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.55)]"
+            className="absolute top-2.5 end-2.5 sm:top-4 sm:end-4 z-20 inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#111315]/85 backdrop-blur-md border border-[#D6FF3F]/60 text-[#F5F3EF] text-[11px] sm:text-sm font-bold hover:bg-[#D6FF3F] hover:text-[#111315] transition-all duration-200 cursor-pointer shadow-[0_8px_28px_rgba(0,0,0,0.55)]"
           >
             {muted ? (
               <VolumeX className="w-4 h-4 text-[#D6FF3F]" />
@@ -189,8 +189,8 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
 
           {/* Center Play Indicator when paused */}
           {!playing && (
-            <div className="pointer-events-none absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#D6FF3F] text-[#111315] flex items-center justify-center shadow-[0_0_40px_rgba(214,255,63,0.45)]">
-              <Play className="w-7 h-7 fill-current ms-1" />
+            <div className="pointer-events-none absolute z-20 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[#D6FF3F] text-[#111315] flex items-center justify-center shadow-[0_0_40px_rgba(214,255,63,0.45)]">
+              <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-current ms-1" />
             </div>
           )}
 
@@ -198,7 +198,7 @@ export const IntroVideo: React.FC<IntroVideoProps> = ({ lang }) => {
           <div
             dir="ltr"
             onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-0 inset-x-0 z-20 px-4 sm:px-6 pb-4 pt-2 space-y-2"
+            className="absolute bottom-0 inset-x-0 z-20 px-3 sm:px-6 pb-2.5 sm:pb-4 pt-2 space-y-1.5 sm:space-y-2"
           >
             {/* Interactive Seek Bar */}
             <div
