@@ -3,14 +3,7 @@ import gsap from 'gsap';
 import { ArrowLeft, ArrowRight, ChevronDown, Play } from 'lucide-react';
 import type { Lang } from '../data/coachingData';
 
-const HERO_FRAMES: { src: string; scale: number }[] = [
-  { src: '/images/MAN.webp', scale: 1.0 },
-  { src: '/images/MAN1.webp', scale: 0.97 },
-  { src: '/images/MAN2.webp', scale: 0.98 },
-  { src: '/images/MAN3.webp', scale: 1.0 },
-];
-
-const FRAME_DURATION_MS = 5500;
+const HERO_IMAGE = '/images/MAN5.jpeg';
 
 interface HeroProps {
   lang: Lang;
@@ -18,49 +11,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ lang }) => {
   const heroRef = useRef<HTMLElement>(null);
-  const [activeFrame, setActiveFrame] = useState(0);
   const [flying, setFlying] = useState(false);
-  const readyFramesRef = useRef<Set<number>>(new Set([0]));
-
-  // Silently preload & decode the remaining hero frames in the background
-  useEffect(() => {
-    let cancelled = false;
-    HERO_FRAMES.slice(1).forEach((frame, offsetIdx) => {
-      const frameIdx = offsetIdx + 1;
-      const img = new Image();
-      img.decoding = 'sync';
-      img.src = frame.src;
-      const markReady = () => {
-        if (!cancelled) readyFramesRef.current.add(frameIdx);
-      };
-      const waitDecode = () => {
-        if (typeof img.decode === 'function') {
-          img.decode().catch(() => {}).finally(markReady);
-        } else {
-          markReady();
-        }
-      };
-      if (img.complete && img.naturalWidth > 0) {
-        waitDecode();
-      } else {
-        img.onload = waitDecode;
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Only transition to the next frame once it is fully downloaded & decoded
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveFrame((prev) => {
-        const next = (prev + 1) % HERO_FRAMES.length;
-        return readyFramesRef.current.has(next) ? next : prev;
-      });
-    }, FRAME_DURATION_MS);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const handleGoToPlans = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -118,89 +69,41 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
     <section
       id="hero"
       ref={heroRef}
-      className="relative min-h-[100svh] w-full flex flex-col justify-end overflow-hidden bg-[#111315] pt-24"
+      className="relative min-h-[100svh] w-full flex items-center overflow-hidden bg-[#111315] pt-24 pb-12 sm:pt-28 sm:pb-16"
     >
-      {/* Subtle diagonal edge accents (matches luxury athletic studio aesthetic) */}
+      {/* Ambient volumetric lime glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 50% 42%, #D6FF3F 0%, transparent 55%)',
-        }}
-      />
-
-      {/* Ambient volumetric backlight emanating from the Fouadfit wordmark behind MAN.webp */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-[920px] h-[340px] sm:h-[460px] rounded-full bg-[#D6FF3F]/[0.18] blur-[110px] sm:blur-[140px] z-0"
+        className="pointer-events-none absolute -top-20 start-1/4 w-[520px] h-[520px] rounded-full bg-[#D6FF3F]/[0.12] blur-[140px] z-0"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[36%] -translate-x-1/2 -translate-y-1/2 w-[60vw] max-w-[540px] h-[220px] sm:h-[300px] rounded-full bg-[#D6FF3F]/[0.24] blur-[80px] z-0"
+        className="pointer-events-none absolute bottom-0 end-0 w-[420px] h-[420px] rounded-full bg-[#D6FF3F]/[0.08] blur-[130px] z-0"
       />
 
-      {/* LAYER 1 (z-10): Giant Backlit "Fouadfit" Wordmark — Light Source BEHIND the Athlete */}
-      <div
-        aria-hidden="true"
-        dir="ltr"
-        className="hero-glow-word pointer-events-none select-none absolute inset-x-0 top-[14%] sm:top-[16%] lg:top-[17%] z-10 flex flex-col items-center justify-center px-2"
-      >
-        <span
-          className="font-display font-black tracking-[-0.04em] leading-[0.88] text-center whitespace-nowrap text-[clamp(4.4rem,18vw,14.5rem)]"
-          style={{
-            color: '#F5F3EF',
-            textShadow:
-              '0 0 28px rgba(214,255,63,0.65), 0 0 70px rgba(214,255,63,0.42), 0 0 130px rgba(214,255,63,0.28)',
-          }}
-        >
-          Fouad<span style={{ color: '#D6FF3F' }}>fit</span>
-        </span>
-      </div>
+      <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* TEXT & CTA SIDE */}
+        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-start gap-6 order-2 lg:order-1">
+          <div className="hero-glow-word" dir="ltr">
+            <h1
+              className="font-display font-black tracking-[-0.04em] leading-[0.9] text-[clamp(3.8rem,10vw,7.5rem)]"
+              style={{
+                color: '#F5F3EF',
+                textShadow:
+                  '0 0 28px rgba(214,255,63,0.45), 0 0 80px rgba(214,255,63,0.22)',
+              }}
+            >
+              Fouad<span style={{ color: '#D6FF3F' }}>fit</span>
+            </h1>
+          </div>
 
-      {/* LAYER 2 (z-20): Cinematic Film Reel of Athlete Cutouts (MAN, MAN1, MAN2, MAN3) */}
-      <div className="hero-man pointer-events-none relative z-20 mx-auto w-full max-w-[620px] sm:max-w-[720px] lg:max-w-[780px] flex justify-center items-end mt-auto mb-24 sm:mb-0 px-2 sm:px-0">
-        <div className="relative w-full h-[62svh] sm:h-[82svh] max-h-[78svh] sm:max-h-[84svh]">
-          {HERO_FRAMES.map((frame, idx) => {
-            const isActive = idx === activeFrame;
-            const targetScale = isActive ? frame.scale * 1.035 : frame.scale;
-            return (
-              <img
-                key={frame.src}
-                src={frame.src}
-                alt={`Fouadfit Athlete ${idx + 1}`}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding="sync"
-                style={{
-                  transform: `scale(${targetScale})`,
-                }}
-                className={`absolute inset-0 w-full h-full object-contain object-bottom origin-bottom drop-shadow-[0_0_38px_rgba(214,255,63,0.16)] brightness-[1.03] contrast-[1.08] transition-[opacity,transform] ease-in-out will-change-transform ${
-                  isActive
-                    ? 'opacity-100 duration-[1200ms]'
-                    : 'opacity-0 duration-[1000ms]'
-                }`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Smooth dark bottom blend so the foreground CTAs stay ultra crisp */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] sm:h-[40%] bg-gradient-to-t from-[#111315] via-[#111315]/82 to-transparent z-[25]"
-      />
-
-      {/* LAYER 3 (z-30): Minimal Centered Foreground Overlay */}
-      <div className="absolute inset-x-0 bottom-0 z-30 pb-6 sm:pb-10 px-5 sm:px-8">
-        <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-4">
-          <p className="hero-ui text-sm sm:text-base text-[#F5F3EF]/85 max-w-lg leading-relaxed font-medium">
+          <p className="hero-ui text-base sm:text-lg text-[#F5F3EF]/85 max-w-md leading-relaxed font-medium">
             {isAr
               ? 'برامج تدريب وتغذية مخصصة بالكامل لأسلوب حياتك، مع متابعة شخصية دقيقة.'
               : 'Custom training & nutrition built around your lifestyle with direct coaching.'}
           </p>
 
-          <div className="hero-ui flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-10 sm:gap-3.5 pt-7 sm:pt-0 w-full sm:w-auto">
+          <div className="hero-ui flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-10 sm:gap-4 pt-6 sm:pt-3 w-full sm:w-auto">
             {/* Primary Focal CTA — Electric Lime with pulse halo, light shimmer & curved attention arrows */}
             <div className="relative group w-full sm:w-auto">
               {/* Upper / side curved attention arrow */}
@@ -208,10 +111,10 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
                 aria-hidden="true"
                 viewBox="0 0 80 54"
                 fill="none"
-                className={`pointer-events-none absolute -top-9 sm:top-1.5 w-12 h-8 sm:w-16 sm:h-11 text-[#D6FF3F] drop-shadow-[0_0_10px_rgba(214,255,63,0.45)] animate-[arrowNudge_2.2s_ease-in-out_infinite] ${
+                className={`pointer-events-none absolute -top-9 sm:top-1.5 w-12 h-8 sm:w-14 sm:h-10 text-[#D6FF3F] drop-shadow-[0_0_10px_rgba(214,255,63,0.45)] animate-[arrowNudge_2.2s_ease-in-out_infinite] ${
                   isAr
-                    ? 'left-1 -rotate-90 sm:left-auto sm:rotate-0 sm:-right-16'
-                    : 'right-1 rotate-90 sm:right-auto sm:rotate-0 sm:-left-16 sm:-scale-x-100'
+                    ? 'left-1 -rotate-90 sm:left-auto sm:rotate-0 sm:-right-14'
+                    : 'right-1 rotate-90 sm:right-auto sm:rotate-0 sm:-left-14 sm:-scale-x-100'
                 }`}
               >
                 <path
@@ -234,7 +137,7 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
                 aria-hidden="true"
                 viewBox="0 0 80 54"
                 fill="none"
-                className={`pointer-events-none absolute -bottom-9 sm:-bottom-10 w-12 h-8 sm:w-16 sm:h-11 text-[#D6FF3F]/85 drop-shadow-[0_0_10px_rgba(214,255,63,0.3)] animate-[arrowNudge_2.2s_ease-in-out_0.6s_infinite] ${
+                className={`pointer-events-none absolute -bottom-9 sm:-bottom-10 w-12 h-8 sm:w-14 sm:h-10 text-[#D6FF3F]/85 drop-shadow-[0_0_10px_rgba(214,255,63,0.3)] animate-[arrowNudge_2.2s_ease-in-out_0.6s_infinite] ${
                   isAr
                     ? 'right-1 sm:right-auto sm:left-1/2 sm:-translate-x-1/2'
                     : 'left-1 -scale-x-100 sm:left-1/2 sm:-translate-x-1/2'
@@ -286,16 +189,42 @@ export const Hero: React.FC<HeroProps> = ({ lang }) => {
               <span>{isAr ? 'قصص التحول' : 'Results'}</span>
             </a>
           </div>
+        </div>
 
-          <a
-            href="#results"
-            aria-label={isAr ? 'انزل للأسفل' : 'Scroll down'}
-            className="hero-ui mt-6 w-8 h-8 rounded-full border border-white/15 bg-[#191C1F]/70 hidden sm:flex items-center justify-center text-[#999D9F] hover:text-[#D6FF3F] hover:border-[#D6FF3F]/60 transition-colors animate-bounce"
-          >
-            <ChevronDown className="w-4 h-4" />
-          </a>
+        {/* REAL ATHLETE PORTRAIT CARD (MAN5.jpeg) */}
+        <div className="hero-man lg:col-span-6 flex justify-center lg:justify-end order-1 lg:order-2">
+          <div className="relative w-full max-w-[360px] sm:max-w-[430px] lg:max-w-[470px]">
+            {/* Soft lime rim halo behind the portrait */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-3 rounded-[36px] bg-gradient-to-tr from-[#D6FF3F]/25 via-transparent to-[#D6FF3F]/15 blur-2xl"
+            />
+            <div className="relative rounded-[28px] overflow-hidden border border-[#D6FF3F]/30 bg-[#0b0d0e] shadow-[0_30px_90px_rgba(0,0,0,0.8)] aspect-[4/5]">
+              <img
+                src={HERO_IMAGE}
+                alt="Coach Fouad — Fouadfit"
+                loading="eager"
+                decoding="sync"
+                className="w-full h-full object-cover object-[50%_22%] scale-[1.06] contrast-[1.06] brightness-[1.02]"
+              />
+              {/* Subtle vignette to blend edges & hide bottom crop cleanly */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111315]/75 via-transparent to-[#111315]/30"
+              />
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Scroll Down Cue (Desktop) */}
+      <a
+        href="#results"
+        aria-label={isAr ? 'انزل للأسفل' : 'Scroll down'}
+        className="hero-ui absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-8 h-8 rounded-full border border-white/15 bg-[#191C1F]/70 hidden lg:flex items-center justify-center text-[#999D9F] hover:text-[#D6FF3F] hover:border-[#D6FF3F]/60 transition-colors animate-bounce"
+      >
+        <ChevronDown className="w-4 h-4" />
+      </a>
 
       {/* Clean Straight Flying Lime Arrow (launches downward with smooth scroll) */}
       {flying && (

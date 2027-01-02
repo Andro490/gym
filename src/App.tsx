@@ -46,9 +46,8 @@ export function App() {
     setLoadingDone(true);
   }, []);
 
-  // Block loader ONLY on the first athlete frame (MAN.webp) for instant mobile startup.
-  // Remaining frames (MAN1, MAN2, MAN3) load silently in the background inside Hero.tsx.
-  const preloadUrls = useMemo(() => ['/images/MAN.webp'], []);
+  // Block loader ONLY on the hero athlete photo (MAN5.jpeg) for instant mobile startup.
+  const preloadUrls = useMemo(() => ['/images/MAN5.jpeg'], []);
 
   useEffect(() => {
     // Load live server config so every visitor sees real updates from the VPS
